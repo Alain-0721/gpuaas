@@ -1,0 +1,10 @@
+# 密钥与每次启动都会变的 endpoint，绝不要提交
+secret.key
+endpoint.json
+*.key
+# Python
+__pycache__/
+*.pyc
+# Windows / macOS
+Thumbs.db
+.DS_Store
