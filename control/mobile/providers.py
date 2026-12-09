@@ -269,7 +269,14 @@ def start_model(job,model):
             json.dump(payload,f);f.flush()
             colab(['upload','-s',job['alias'],f.name,remote_path],timeout=60)
         try:
-            colab(['exec','-s',job['alias'],'--timeout','1800','--env','GPUASS_INPUT='+remote_name,'-f',str(filename)],timeout=3600)
+            # colab exec saves an output notebook next to its input. Keep both private and writable.
+            notebook=json.loads(filename.read_text(encoding='utf8'))
+            first=next(c for c in notebook['cells'] if c['cell_type']=='code')
+            first['source']=['import os\n','os.environ["GPUASS_INPUT"] = '+repr(remote_name)+'\n',*first['source']]
+            with tempfile.TemporaryDirectory(prefix='gpuass-notebook-') as directory:
+                live=Path(directory)/'launch.ipynb'
+                live.write_text(json.dumps(notebook,ensure_ascii=False),encoding='utf8')
+                colab(['exec','-s',job['alias'],'--timeout','1800','-f',str(live)],timeout=3600)
         finally:
             try:colab(['rm','-s',job['alias'],remote_path],timeout=15)
             except (Problem,OSError):pass

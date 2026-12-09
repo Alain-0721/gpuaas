@@ -1,6 +1,8 @@
 """Isolated integration checks for the mobile API. No calls to cloud accounts."""
 import hashlib
+import json
 import os
+import re
 import secrets
 import tempfile
 import time
@@ -82,6 +84,37 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.act('dismiss').status_code,409)
 
 class AllocationTests(unittest.TestCase):
+    def test_cli_writable_notebook_and_private_inputs(self):
+        job={'provider':'colab','id':'1'*32,'alias':'fixture-session'}
+        credential=secrets.token_urlsafe(20)
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            (root/'notebooks').mkdir()
+            (root/'notebooks'/'日常主力.ipynb').write_text(json.dumps({'cells':[{'cell_type':'code','source':['print(1)']},{'cell_type':'code','source':['print(2)']}]}))
+            (root/'client.key').write_text(credential)
+            (root/'relay-ssh').write_text('fixture')
+            calls={}
+            def cli(args,**kw):
+                if args[0]=='exec' and '-f' not in args:
+                    calls['marker']=re.search(r'check-[a-f0-9]+',kw['data'])[0]
+                elif args[0]=='ls':return calls['marker']
+                elif args[0]=='upload':
+                    self.assertEqual(json.loads(Path(args[-2]).read_bytes())['key'],credential)
+                    calls['remote']=args[-1]
+                elif args[0]=='exec':
+                    script=Path(args[-1])
+                    self.assertNotEqual(script.parent,root/'notebooks')
+                    cells=json.loads(script.read_bytes())['cells']
+                    self.assertIn('GPUASS_INPUT',''.join(cells[0]['source']))
+                    self.assertNotIn('GPUASS_INPUT',''.join(cells[1]['source']))
+                    self.assertNotIn(credential,script.read_text())
+                    script.with_name('launch_output.ipynb').touch()
+                    calls['script']=script
+                elif args[0]=='rm':self.assertEqual(args[-1],calls['remote'])
+                return ''
+            with patch.object(providers,'APP',root),patch.object(providers,'CRED',root),patch.object(providers,'colab',side_effect=cli),patch.object(providers,'verify_identity'),patch.object(providers,'model_test',return_value=DEFAULT):
+                self.assertEqual(providers.start_model(job,DEFAULT),DEFAULT)
+            self.assertFalse(calls['script'].exists())
     def test_ordered_choices_no_duplicate_vm(self):
         data={'provider':'colab','id':'fixture','alias':'test','owned':False,'endpoint':'','preferences':['G4','A100-80']}
         attempts=[]
