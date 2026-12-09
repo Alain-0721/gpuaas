@@ -1,0 +1,30 @@
+[Unit]
+Description=Mobile GPU control for Colab and Radeon Cloud
+After=network-online.target amd-gpu-discovery.service
+Wants=network-online.target
+
+[Service]
+User=amd-gpu-discovery
+Group=amd-gpu-discovery
+WorkingDirectory=/opt/gpuaas-control
+ExecStart=/opt/gpuaas-control/venv/bin/python -B /opt/gpuaas-control/app.py
+Environment=RCC_CONFIG_DIR=/var/lib/amd-gpu-discovery/auth
+Environment=HOME=/var/lib/gpuaas-control
+EnvironmentFile=/etc/gpuaas-control/control.env
+EnvironmentFile=-/etc/gpuaas-control/network.env
+LoadCredential=client.key:/etc/gpuaas-control/client.key
+LoadCredential=relay-ssh:/etc/gpuaas-control/relay-ssh
+LoadCredential=login.sha256:/etc/gpuaas-control/login.sha256
+LoadCredential=cookie.key:/etc/gpuaas-control/cookie.key
+StateDirectory=gpuaas-control
+StateDirectoryMode=0700
+UMask=0077
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/amd-gpu-discovery/auth
+NoNewPrivileges=true
+Restart=on-failure
+RestartSec=4
+[Install]
+WantedBy=multi-user.target

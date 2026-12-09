@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#163734"><title>GPU 控制台</title><link rel="stylesheet" href="./assets/style.css"><script src="./assets/control.js" defer></script></head>
+<body><header><div class="bar"><span class="chipmark" aria-hidden="true">▦</span><b>GPU 控制台</b><button hidden id="logout" class="topbtn">退出</button></div></header>
+<main>
+<section id="login" hidden class="card login"><h1>登录控制台</h1><p>用管理密码登录，申请 GPU 或查看现有实例。</p>
+<form id="loginForm"><label for="password">管理密码</label><input type="password" id="password" autocomplete="current-password" required><button class="primary">登录</button></form></section>
+<section id="console" hidden><nav aria-label="GPU 平台"><button data-platform="colab">Google Colab</button><button data-platform="amd">AMD Radeon</button></nav>
+<div class="title"><h1 id="title"></h1><span id="status" class="pill"></span></div>
+<p id="note" role="status"></p>
+<div id="progress" class="steps" aria-label="启动进度"><span>选择 GPU</span><span>确认显卡</span><span>启动模型</span></div>
+<div id="cards"></div>
+<section id="google" class="card" hidden><details><summary>Google 账号授权 <span id="googleState"></span></summary>
+<p>授权保存在阿里云，供 Colab CLI 申请和管理运行时。</p><button class="secondary" id="beginGoogle">开始授权</button>
+<div id="oauth" hidden><p><a id="oauthLink" target="_blank" rel="noopener noreferrer">打开 Google 授权页面 ↗</a></p>
+<label for="oauthCode">Google 返回的授权码</label><input autocomplete="off" type="password" id="oauthCode"><button id="finishGoogle" class="primary">完成授权</button></div></details></section>
+</section>
+<div id="message" role="alert" hidden></div>
+<dialog id="confirm"><h2 id="confirmTitle"></h2><p id="confirmText"></p><div class="buttons"><button class="secondary" id="back">返回</button><button class="danger" id="go">确认释放</button></div></dialog>
+</main></body></html>
